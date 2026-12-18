@@ -1,6 +1,6 @@
 <!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Black Hole Explorer</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#03040b;color:#eef0ff;font:13px 'Segoe UI',sans-serif;overflow:hidden;--a:#ab90ff}canvas,header,aside,article,footer,#show{position:fixed}canvas{width:100%;height:100%;touch-action:none;cursor:grab}header,footer,label,summary,.row{display:flex;align-items:center;gap:10px}header{width:100%;padding:0 22px;height:62px;background:#070814da;border-bottom:1px solid #ffffff17}strong{font-size:18px;letter-spacing:-.5px}em{color:var(--a);font-style:normal}i{width:30px;height:30px;border:4px solid #bcaaff;border-radius:50%;box-shadow:0 0 16px #8259ff;transform:rotate(-28deg)}i:after{content:'';position:absolute;inset:7px -11px;border:2px solid #9581ff;border-radius:100%}
+*{box-sizing:border-box}body{margin:0;background:#03040b;color:#eef0ff;font:13px 'Segoe UI',sans-serif;overflow:hidden;--a:#ab90ff}#viewport,header,aside,article,footer,#show{position:fixed}#viewport{inset:0;touch-action:none;cursor:grab}canvas{display:block;width:100%;height:100%}header,footer,label,summary,.row{display:flex;align-items:center;gap:10px}header{width:100%;padding:0 22px;height:62px;background:#070814da;border-bottom:1px solid #ffffff17}strong{font-size:18px;letter-spacing:-.5px}em{color:var(--a);font-style:normal}i{width:30px;height:30px;border:4px solid #bcaaff;border-radius:50%;box-shadow:0 0 16px #8259ff;transform:rotate(-28deg)}i:after{content:'';position:absolute;inset:7px -11px;border:2px solid #9581ff;border-radius:100%}
 aside,article,footer,dialog{background:#0d101edb;border:1px solid #ffffff20;backdrop-filter:blur(16px);border-radius:16px;box-shadow:0 12px 45px #0005;color:inherit}
 aside,article{top:80px;max-height:calc(100% - 104px);overflow:auto;scrollbar-width:thin;scrollbar-color:#41435a transparent}aside{left:18px;width:260px;padding:16px}article{right:18px;width:230px;padding:14px}footer{bottom:22px;left:50%;transform:translateX(-50%);padding:8px;gap:5px}
 button,select{background:#191c30;color:inherit;border:1px solid #ffffff18;border-radius:9px;padding:9px;font:inherit;cursor:pointer}button{min-width:36px}button:hover,button.on,#pause{background:#7252dd}footer button{font-size:17px;background:transparent;border:none}#orbit{font-size:13px;white-space:nowrap}summary{cursor:pointer;font-weight:600;justify-content:space-between}summary:after{content:'+'}details[open]>summary:after{content:'−'}aside details{border-top:1px solid #ffffff18;margin-top:15px;padding-top:13px}label,.row{justify-content:space-between;color:#bec3db;font-size:12px;margin-top:12px}output,b{color:#bbaaff;font:12px Consolas,monospace}input{accent-color:#a285ff;margin:0;cursor:pointer}input[type=range]{display:block;width:100%;height:5px;margin:9px 0 16px}input[type=checkbox]{appearance:none;background:#34374e;width:30px;padding:3px;border-radius:12px}input:checked{background:#815dea}input[type=checkbox]:before{content:'';display:block;background:white;border-radius:50%;width:11px;height:11px}input:checked:before{margin-left:auto}small{color:#989fbe;font-size:11px}#preset{width:100%;margin:12px 0 5px}#fps{margin-left:auto;color:#76e7cf}dialog{width:min(450px,90%);line-height:1.6}#show{bottom:12px;right:12px;opacity:.0}#show:hover,#show:focus{opacity:1}[hidden],.clean :is(header,aside,article,footer){display:none}#error{position:fixed;top:45%;background:#311}
@@ -52,15 +52,15 @@ dialog::backdrop{background:#030510aa;backdrop-filter:blur(3px)}
 @media(max-width:1000px){.brand{margin-right:auto}.brand strong{margin:0}}
 @media(max-width:560px){.brand{flex-direction:column;align-items:flex-start;gap:1px}.brand strong{width:auto;line-height:15px}.author{font-size:11px;padding:2px 6px;gap:3px}}
 @media(max-width:340px){.brand strong{font-size:12px}header select{max-width:59px}}
-</style>
-<canvas></canvas>
+#renderer{font-size:12px;padding:6px 7px;max-width:76%}#renderStatus{display:block;margin-top:6px;line-height:1.4}#viewport:active{cursor:grabbing}</style>
+<div id=viewport></div>
 <header><i></i>
 <div class="brand">
   <strong>Black Hole <em>Explorer</em></strong>
   <a class="author" href="https://diegonais.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Portafolio de diegonais (abre en otra pestaña)">diegonais<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
 </div>
 <b id=fps>GPU</b><select id=quality aria-label=Calidad><option>Baja</option><option>Media</option><option selected>Alta</option><option>Ultra</option></select><button id=config title=Ajustes>☷</button><button id=info title=Datos>ⓘ</button><button id=hide title="Ocultar · H">◉</button></header>
-<aside><summary>Parámetros <em>☷</em></summary><select id=preset aria-label=Modelo></select><small id=kind></small></aside>
+<aside><summary>Parámetros <em>☷</em></summary><select id=preset aria-label=Modelo></select><small id=kind></small><label for=renderer>Motor<select id=renderer><option value=auto>Automático</option><option value=kerr>Kerr · WebGL 2</option><option value=light>Ligero · WebGL 1</option><option value=cpu>CPU · Canvas 2D</option></select></label><small id=renderStatus role=status></small></aside>
 <article><details open><summary>Datos físicos</summary><div id=data></div><p><small>Radios en km · Órbitas ecuatoriales</small></p><button onclick="document.querySelector('dialog').showModal()">Modelo y límites ↗</button></details></article>
 <section id=track hidden aria-label="Recorrido de cámara">
  <div class=row><span id=caption></span><span id=stamp></span><button id=replay title="Repetir recorrido">↺</button><button id=leave title="Salir del recorrido">×</button></div>
@@ -70,10 +70,74 @@ dialog::backdrop{background:#030510aa;backdrop-filter:blur(3px)}
 <button hidden id=show>Mostrar interfaz</button><dialog><b>BLACK HOLE EXPLORER</b>
 <p>Arrastra para orbitar y usa la rueda o dos dedos para acercarte. H o doble clic recuperan la interfaz.</p>
 <p>Los radios usan la solución de Kerr con rᵍ = GM/c² y el límite de Schwarzschild para spin cero. ISCO corresponde a la última órbita circular estable prógrada. Los radios de fotones se dan en sentido prógrado y retrógrado. El radio aparente de la sombra usa 3√3 rᵍ como referencia sin giro.</p>
-<p>Con la lente en 1, cada píxel sigue un rayo en la geometría de Kerr mediante integración numérica de paso finito. El plasma se muestrea en un volumen tridimensional. El espesor, el color, la turbulencia, el Doppler y el realce del anillo son aproximaciones visuales. El campo estelar usa una corrección de perspectiva. Los giros de Sagitario A* y M87* son hipotéticos.</p>
+<p>El selector Motor en Ajustes permite elegir Kerr, Ligero o CPU. Automático cambia a un motor más sencillo si el equipo no mantiene el ritmo. Ligero y CPU usan trayectorias precalculadas de Schwarzschild y un disco fino. El giro modifica el plasma y la caída libre se representa con un acercamiento. Los datos físicos siguen describiendo el modelo elegido.</p>
+<p>En el motor Kerr con la lente en 1, cada píxel sigue un rayo en la geometría de Kerr mediante integración numérica de paso finito. El plasma se muestrea en un volumen tridimensional. El espesor, el color, la turbulencia, el Doppler y el realce del anillo son aproximaciones visuales. El campo estelar usa una corrección de perspectiva. Los giros de Sagitario A* y M87* son hipotéticos.</p>
 <p><em>Cine</em> recorre varios planos en 56 segundos. <em>Caída libre</em> aproxima el campo visual de un observador en caída con momento angular nulo. La lente vuelve a 1 al iniciar el descenso. El ritmo, el encuadre y la orientación son artísticos. La cámara se detiene fuera del horizonte, a 1,015 veces su radio. Arrastra la barra para explorar el recorrido o pulsa Esc para salir.</p>
 <p>El altavoz activa una sonificación sintética. La masa regula el tono, el giro y la densidad modifican el timbre. El volumen se ajusta en Sonificación.</p>
 <button onclick="this.parentNode.close()">Cerrar</button></dialog><div id=error></div>
+<script id="lightShader" type="x-shader/x-fragment">
+precision highp float;
+uniform sampler2D paths,gas,stars;
+uniform vec2 res;
+uniform float u[18],t,yaw,el,fall;
+uniform vec4 camera;
+const float tau=6.2831853;
+float readPath(vec2 p){
+ vec2 v=texture2D(paths,p).rg;
+ return dot(v,vec2(65280.,255.))/16384.;
+}
+float gasLight(float r,float phi,float side){
+ if(r<.45||r>=6.)return 0.;
+ float velocity=(1.+.65*u[1])/(r*sqrt(r)+.2);
+ float angle=(phi+yaw+t*velocity)/tau;
+ vec2 tex=vec2(angle,(r+.012*sin(t+r*3.))/6.);
+ vec3 plume=texture2D(gas,tex).rgb;
+ float inner=1.4-.43*u[1];
+ float mask=smoothstep(inner-.32,inner+.09,r)*(1.-smoothstep(2.,5.9,r));
+ float n=plume.x;
+ float light=u[11]*u[3]*(.06+12.*n*n*n)*(.45+plume.z)/(1.+.66*r*r);
+ float sparks=u[14]*max(0.,plume.y-1.+u[6]*.000045)*19.;
+ return (light+sparks)*mask*exp(clamp(side/r,-1.,1.)*camera.w*u[16]*1.1);
+}
+float layer(float b,float q,float x,float y,float h){
+ float psi=atan(h,-y*camera.w);
+ float phi=atan(y,x/b*h);
+ float r=1./max(.001,mix(sin(psi)/b,readPath(vec2(q,(psi/tau*255.+.5)/256.)),camera.y));
+ float light=gasLight(r,phi,x)*mix(step(1.,b),1.,min(1.,camera.y));
+ if(camera.y>.0&&b>.99&&b<2.3){
+  float rear=1./max(.001,readPath(vec2(q,((psi/tau+.5)*255.+.5)/256.)));
+  light+=.25*camera.y*gasLight(rear,phi+3.14159,x);
+ }
+ return light;
+}
+void main(){
+ vec2 p=mat2(.9945,-.105,.105,.9945)*(gl_FragCoord.xy-.5*res)/(min(res.y,res.x*1.24)*camera.x);
+ float b=max(.0001,length(p)),q=(1023.*b/(1.+b)+.5)/1024.;
+ float h=max(.032,abs(camera.z)),y=(camera.z<0.?-p.y:p.y)/b;
+ vec3 c=vec3(0.);
+ if(b>1.&&u[15]>.5){
+  float bend=dot(texture2D(paths,vec2(q,.5/256.)).ba,vec2(65280.,255.))/4096.;
+  vec2 field=(p/b*(atan(.35*b)-camera.y*bend)+vec2(-yaw,el))/tau;
+  c=texture2D(stars,field).rgb;
+ }
+ float light=layer(b,q,p.x,y,h);
+ if(abs(camera.z)<.032)light=mix(layer(b,q,p.x,-y,h),light,smoothstep(-.032,.032,abs(camera.z)));
+ float edge=abs(b-1.);
+ float ring=u[13]*(2.1*exp(-edge*210.)+.28*u[9]*exp(-edge*23.));
+ float glow=u[9]*u[3]*u[11]*(.13*exp(-abs(p.y)*3./(.48+4.*h)-abs(p.x)*.55)+.125*exp(-abs(b-1.4)*3.))*smoothstep(.96,1.1,b);
+ float heat=clamp(u[4]/12000.+.15*p.x/b*u[16]*camera.w-.09*max(0.,b-1.),.05,1.8);
+ vec3 hot=mix(vec3(1.,.095,.012),vec3(1.,.465,.182),min(1.,heat));
+ hot=mix(hot,vec3(.51,.76,1.),max(0.,heat-1.));
+ float value=(light+glow+ring)*u[7]*u[8];
+ c+=sqrt(1.-exp(-hot*value))*vec3(1.,.91,.78);
+ if(u[17]>.5&&abs(p.y)>.97){
+  float z=abs(p.y);
+  float jet=exp(-abs(p.x)*16./(z+.65)-.21*z)*(.82+.18*sin(13.*z-t*6.))*(1.-fall);
+  c+=vec3(.5,.77,1.)*jet*u[7]*u[8];
+ }
+ gl_FragColor=vec4(c,1.);
+}
+</script>
 <script id=frag type=x-shader/x-fragment>#version 300 es
 precision highp float;
 uniform vec2 res;
@@ -309,7 +373,7 @@ void main(){
  color=vec4(sqrt(max(vec3(0),c*.125)),max(float(escaped),light.a));
 }</script>
 <script>
-const $=s=>document.querySelector(s), canvas=$('canvas'), panel=$('aside'), stats=$('article'), preset=$('#preset'), quality=$('#quality')
+const $=s=>document.querySelector(s), canvas=$('#viewport'), panel=$('aside'), stats=$('article'), preset=$('#preset'), quality=$('#quality')
 const names=['Gargantúa','Schwarzschild','Kerr','Sagitario A*','M87*','Personalizado']
 names.forEach(n=>preset.add(new Option(n)))
 const profiles=[[8,.98,1,1,9800,1,850,1,1,1,45],[7,0,.7,.85,11500,1,500,1,1,.6,45],[7,.995,1.4,1,14500,1,1200,1,1,.8,45],[6.61,.45,1.1,.6,7500,1,1400,1,1,.7,42],[9.81,.85,.4,1.4,6400,1,900,1,1,1.3,54]]
@@ -472,7 +536,7 @@ function mute(){
 audioButton.onclick=async()=>{
  if(audible){mute();return}
  try{
-  sound??=makeAudio();await sound.ac.resume()
+  if(!sound)sound=makeAudio();await sound.ac.resume()
   audible=true;audioButton.classList.add('on');audioButton.setAttribute('aria-pressed','true')
   audioButton.title='Silenciar';audioButton.setAttribute('aria-label',audioButton.title);tune()
  }catch{mute();$('#error').textContent='Este navegador no pudo iniciar el audio.'}
@@ -521,11 +585,199 @@ canvas.onwheel=e=>{
  targetD=clamp(before*Math.exp(-e.deltaY*.001),.3,4)
  if(mode)ratio*=targetD/before
 }
-canvas.onwebglcontextlost=e=>{e.preventDefault();$('#error').textContent='GPU desconectada. Esperando recuperación…'}
-canvas.onwebglcontextrestored=()=>location.reload()
-try{
-const gl=canvas.getContext('webgl2',{antialias:false,alpha:false})
-if(!gl)throw Error('WebGL 2 no disponible. Activa la aceleración gráfica.')
+// Shared by WebGL 1 and Canvas 2D. Coordinates use the Schwarzschild shadow
+// radius as unit. The table gives inverse radius vs impact and swept angle.
+// The first row also stores the deflection angle of escaping rays.
+function makeMaps(){
+ const rays=new Uint8Array(1024*256*4),step=2*Math.PI/255
+ const acc=x=>x*(x/Math.sqrt(3)-1)
+ for(let i=1;i<1024;i++){
+  let x=0,v=(1023-i)/i,bend=0,done=false
+  for(let j=0;j<640;j++){
+   if(j<256){
+    const offset=(j*1024+i)*4,val=Math.round(x*16384)
+    rays[offset]=val>>8;rays[offset+1]=val&255
+   }
+   if(done)continue
+   v+=.5*step*acc(x)
+   const prev=x
+   x+=step*v;v+=.5*step*acc(x)
+   if(x>=2.598){x=2.598;done=true}
+   if(x<=0){bend=Math.max(0,(j+prev/(prev-x))*step-Math.PI);x=0;done=true}
+  }
+  const angle=Math.round(bend*4096)
+  rays[4*i+2]=angle>>8;rays[4*i+3]=angle&255
+ }
+ // Periodic value noise for the stellar field and the unwrapped gas disc.
+ let seed=6098
+ function random(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296}
+ const grid=new Float32Array(256*256)
+ for(let i=0;i<grid.length;i++)grid[i]=random()
+ function noise(x,y,period=256,rows=256){
+  const a=x|0,b=y|0,s=x-a,t=y-b,j=(b%rows)*256,k=((b+1)%rows)*256,l=a%period,r=(a+1)%period
+  return (grid[j+l]*(1-s)+grid[j+r]*s)*(1-t)+(grid[k+l]*(1-s)+grid[k+r]*s)*t
+ }
+ const gas=new Uint8ClampedArray(512*1024*4),stars=new Uint8ClampedArray(1024*1024*4)
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+  const j=4*(x+y*1024)
+  const haze=noise(x/128,y/128,8,8)*.56+noise(x/32,y/32,32,32)*.27+noise(x/8,y/8,128,128)*.17
+  const dust=haze*haze*haze
+  stars[j]=4+53*dust;stars[j+1]=5+40*dust;stars[j+2]=14+98*dust;stars[j+3]=255
+  if(x>=512)continue
+  const i=4*(x+y*512)
+  const w=y+16*noise(x/64,y/40,8)+4*noise(x/32,y/6,16)
+  const clump=noise(x/128,w/23,4)
+  const strand=noise(x/64,w/3.8,8)*.55+noise(x/16,w/1.3,32)*.3+noise(x/4,w*1.5,128)*.15
+  gas[i]=255*(.33*clump+.67*strand)
+  gas[i+1]=random()*255;gas[i+2]=clump*255;gas[i+3]=255
+ }
+ for(let j=0;j<8100;j++){
+  const k=4*((random()*1024|0)+1024*(random()*1024|0)),mag=20+195*random()**3
+  for(let offset=-1;offset<=1;offset++)for(let row=-1;row<=1;row++){
+   const i=(k+4*(offset+1024*row)+stars.length)%stars.length
+   const light=mag/(1+6*(offset*offset+row*row))
+   stars[i]+=light*.89;stars[i+1]+=light*.94;stars[i+2]+=light
+  }
+ }
+ return {rays,gas:new Uint8Array(gas.buffer),stars:new Uint8Array(stars.buffer)}
+}
+function simpleCamera(){
+ const lens=blend(u[5]*u[12],1,ease(fall/.025))
+ const power=distance*(1+1.22*fall)*.414/(5.5*Math.tan(u[10]*Math.PI/360)*10**((8-u[0])*.041))
+ return [power,lens,Math.sin(elevation),Math.cos(elevation)]
+}
+// Canvas fallback uses a bounded ImageData buffer and no WebGL calls.
+// Cache the nonlinear color response instead of evaluating it per channel.
+function cpuRenderer(surface,ctx,{rays,gas,stars}){
+ let frame,pausedView=''
+ const response=new Uint8Array(65536)
+ for(let i=0;i<65536;i++)response[i]=255*Math.sqrt(1-Math.exp(-i/8192))
+ const tau=2*Math.PI
+ let lens,h,ce,spin
+ function path(q,angle){
+  const i=q|0,j=angle|0,f=q-i,g=angle-j,k=4*(i+j*1024)
+  const a=(rays[k]*256+rays[k+1])*(1-f)+(rays[k+4]*256+rays[k+5])*f
+  const b=(rays[k+4096]*256+rays[k+4097])*(1-f)+(rays[k+4100]*256+rays[k+4101])*f
+  return (a+(b-a)*g)/16384
+ }
+ function gasLight(r,phi,x){
+  if(r<.45||r>=5.9)return 0
+  const v=spin/(r*Math.sqrt(r)+.2)
+  const gx=(phi+azimuth+time*v)*512/tau,gy=(r+.012*Math.sin(time+r*3))*1024/6
+  const a=Math.floor(gx),b=gy|0,f=gx-a,g=gy-b
+  const k=((a&511)+512*b)*4,m=(((a+1)&511)+512*b)*4
+  const n=((gas[k]*(1-f)+gas[m]*f)*(1-g)+(gas[k+2048]*(1-f)+gas[m+2048]*f)*g)/255
+  const inner=1.4-.43*u[1],mask=ease((r-inner+.32)/.41)*(1-ease((r-2)/3.9))
+  const light=u[11]*u[3]*(.06+12*n*n*n)*(.45+gas[k+2]/255)/(1+.66*r*r)
+  const sparks=u[14]*Math.max(0,gas[k+1]/255-1+u[6]*.000045)*19
+  return (light+sparks)*mask*Math.exp(clamp(x/r,-1,1)*ce*u[16]*1.1)
+ }
+ function layer(b,q,x,y){
+  const psi=Math.atan2(h,-y*ce),angle=psi*255/tau
+  const inv=blend(Math.sin(psi)/b,path(q,angle),lens)
+  const secondary=lens>0&&b>.99&&b<2.3
+  if(inv<.166&&!secondary)return 0
+  const phi=Math.atan2(y,x/b*h)
+  let light=inv>.166?gasLight(1/inv,phi,x)*(b>1?1:Math.min(1,lens)):0
+  if(secondary)light+=.25*lens*gasLight(1/path(q,Math.min(254.999,angle+127.5)),phi+Math.PI,x)
+  return light
+ }
+ return function(w,height){
+  // A paused Canvas 2D retains its pixels. Redraw only for camera or control changes.
+  if(paused){
+   const view=[w,height,time,azimuth,elevation,distance,fall,...u].join(',')
+   if(view===pausedView)return
+   pausedView=view
+  }else pausedView=''
+  if(!frame||frame.width!==w||frame.height!==height){
+   surface.width=w;surface.height=height;frame=ctx.createImageData(w,height)
+  }
+  const pixels=frame.data,params=simpleCamera(),s=params[2]
+  lens=params[1];ce=params[3];h=Math.max(.032,Math.abs(s));spin=1+.65*u[1]
+  const unit=1/(Math.min(height,w*1.24)*params[0]),gain=u[7]*u[8]
+  const glowGain=u[9]*u[3]*u[11],gasOn=u[11]*u[3]+u[14]*u[6]>0
+  let k=0
+  for(let row=0;row<height;row++){
+   const dy=(height*.5-row-.5)*unit
+   let x=(.5-w*.5)*unit*.9945+dy*.105,y=dy*.9945-(.5-w*.5)*unit*.105
+   for(let col=0;col<w;col++,x+=unit*.9945,y-=unit*.105,k+=4){
+    const b=Math.max(.0001,Math.sqrt(x*x+y*y)),q=1023*b/(1+b),z=Math.abs(y)
+    let red=0,green=0,blue=0
+    if(b>1&&u[15]){
+     const j=(q|0)*4,f=q-(q|0)
+     const bend=((rays[j+2]*256+rays[j+3])*(1-f)+(rays[j+6]*256+rays[j+7])*f)/4096
+     const a=(Math.atan(.35*b)-lens*bend)/b
+     const sx=(x*a-azimuth)*1024/tau,sy=(y*a+elevation)*1024/tau
+     const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy
+     const l=ix&1023,r=(ix+1)&1023,lo=(iy&1023)*1024,hi=((iy+1)&1023)*1024
+     const aa=4*(lo+l),ab=4*(lo+r),ba=4*(hi+l),bb=4*(hi+r)
+     const wa=(1-fx)*(1-fy),wb=fx*(1-fy),wc=(1-fx)*fy,wd=fx*fy
+     red=stars[aa]*wa+stars[ab]*wb+stars[ba]*wc+stars[bb]*wd
+     green=stars[aa+1]*wa+stars[ab+1]*wb+stars[ba+1]*wc+stars[bb+1]*wd
+     blue=stars[aa+2]*wa+stars[ab+2]*wb+stars[ba+2]*wc+stars[bb+2]*wd
+    }
+    const edge=Math.abs(b-1)
+    if(b<6.8){
+     const v=(s<0?-y:y)/b
+     let light=gasOn?layer(b,q,x,v):0
+     if(gasOn&&Math.abs(s)<.032)light=blend(layer(b,q,x,-v),light,ease((Math.abs(s)+.032)/.064))
+     if(edge<.4&&u[13])light+=2.1*Math.exp(-edge*210)+.28*u[9]*Math.exp(-edge*23)
+     if(b>.96&&glowGain)light+=glowGain*(.13*Math.exp(-z*3/(.48+4*h)-Math.abs(x)*.55)+.125*Math.exp(-Math.abs(b-1.4)*3))*ease((b-.96)/.14)
+     if(light>.00001){
+      const heat=clamp(u[4]/12000+.15*x/b*u[16]*ce-.09*Math.max(0,b-1),.05,1.8)
+      const warm=Math.min(1,heat),cool=heat-warm,value=8192*light*gain
+      red+=response[Math.min(65535,value*(1-.49*cool)|0)]
+      green+=.91*response[Math.min(65535,value*(.095+.37*warm+.24*cool)|0)]
+      blue+=.78*response[Math.min(65535,value*(.012+.17*warm+.81*cool)|0)]
+     }
+    }
+    if(u[17]&&z>.97){
+     const jet=255*Math.exp(-Math.abs(x)*16/(z+.65)-.21*z)*(.82+.18*Math.sin(13*z-time*6))*(1-fall)*gain
+     red+=jet*.5;green+=jet*.77;blue+=jet
+    }
+    pixels[k]=red;pixels[k+1]=green;pixels[k+2]=blue;pixels[k+3]=255
+   }
+  }
+  ctx.putImageData(frame,0,0)
+ }
+}
+function lightweight(surface,gl,{rays,gas,stars}){
+ const program=gl.createProgram()
+ function compile(type,source){
+  const shader=gl.createShader(type)
+  gl.shaderSource(shader,source);gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(program,shader);gl.deleteShader(shader)
+ }
+ compile(gl.VERTEX_SHADER,'attribute vec2 vertex; void main(){gl_Position=vec4(vertex,0.,1.);}')
+ compile(gl.FRAGMENT_SHADER,$('#lightShader').textContent)
+ gl.linkProgram(program)
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+ gl.useProgram(program)
+ const point=gl.getAttribLocation(program,'vertex')
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(point);gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0)
+ const loc=name=>gl.getUniformLocation(program,name)
+ function upload(unit,name,w,h,data){
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  if(!unit)for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+  gl.uniform1i(loc(name),unit)
+ }
+ upload(0,'paths',1024,256,rays);upload(1,'gas',512,1024,gas);upload(2,'stars',1024,1024,stars)
+ const res=loc('res'),params=loc('u[0]'),clock=loc('t'),yaw=loc('yaw'),el=loc('el'),depth=loc('fall'),camera=loc('camera')
+ return function(w,h){
+  if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
+  gl.viewport(0,0,w,h)
+  gl.uniform2f(res,w,h);gl.uniform1fv(params,u);gl.uniform4fv(camera,simpleCamera())
+  gl.uniform1f(clock,time);gl.uniform1f(yaw,azimuth);gl.uniform1f(el,elevation);gl.uniform1f(depth,fall)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+ }
+}
+function kerrRenderer(canvas,gl){
 const program=gl.createProgram(),post=gl.createProgram()
 function attach(type,src,target=program){
  const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader)
@@ -583,14 +835,8 @@ function buildGas(){
 }
 buildGas()
 const loc=Object.fromEntries('u res el yaw t zoom samples fall'.split(' ').map(n=>[n,gl.getUniformLocation(program,n)]))
-let allocated=false,last=performance.now(),start=last,count=0,scale=1
-quality.onchange=()=>scale=1
-document.addEventListener('visibilitychange',()=>{last=start=performance.now();count=0})
-function draw(){
- const q=quality.selectedIndex
- const budget=[500000,1100000,2200000,8400000][q]
- const d=Math.min(devicePixelRatio,[.6,.83,1.15,2][q],Math.sqrt(budget/(innerWidth*innerHeight)))*scale
- const w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d))
+let allocated=false
+return function(w,h,q){
  gl.useProgram(program);gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
  if(!allocated||canvas.width!==w||canvas.height!==h){allocated=true;canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}
  gl.uniform2f(loc.res,w,h);gl.uniform1fv(loc.u,u);gl.uniform1i(loc.samples,Math.max(2,q+3-Math.round((1-scale)*3)))
@@ -599,7 +845,89 @@ function draw(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.generateMipmap(gl.TEXTURE_2D)
  gl.useProgram(post);gl.uniform1f(bloom,u[9]);gl.drawArrays(gl.TRIANGLES,0,3)
 }
-$('#shot').onclick=()=>{draw();let a=document.createElement('a');a.href=canvas.toDataURL();a.download='Black-Hole.png';a.click()}
+}
+// Each canvas owns one kind of context. Replace just the drawing surface,
+// leaving gestures, playback, presets and the audio graph untouched.
+const renderer=$('#renderer'),statusLine=$('#renderStatus')
+const engines=['kerr','light','cpu'],labels={kerr:'Kerr',light:'Ligero',cpu:'CPU'}
+const budgets={kerr:[500000,1100000,2200000,8400000],light:[290000,580000,1100000,1900000],cpu:[48000,86000,146000,255000]}
+let surface,paint,glActive,maps,active='',last=performance.now(),start=last,count=0,scale=1,slow=0
+function resetMeter(){
+ last=start=performance.now();count=slow=0;scale=1
+}
+function getMaps(){
+ if(!maps)maps=makeMaps()
+ return maps
+}
+function release(gl){
+ if(gl&&!gl.isContextLost()){
+  const ext=gl.getExtension('WEBGL_lose_context')
+  if(ext)ext.loseContext()
+ }
+}
+function draw(){
+ if(!paint)return
+ const q=quality.selectedIndex,budget=budgets[active][q]
+ const d=Math.min(window.devicePixelRatio||1,[.6,.83,1.15,2][q],Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*scale
+ const w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d))
+ paint(w,h,q)
+}
+function switchEngine(first=renderer.value,reason=''){
+ const autoMode=renderer.value==='auto'
+ const choices=engines.slice(first==='auto'?0:engines.indexOf(first))
+ for(const next of choices){
+  let gl=null
+  const target=document.createElement('canvas')
+  try{
+   let run
+   if(next==='cpu'){
+    const context=target.getContext('2d',{alpha:false,willReadFrequently:true})
+    if(!context)throw Error('Canvas 2D no disponible')
+    run=cpuRenderer(target,context,getMaps())
+   }else{
+    gl=target.getContext(next==='kerr'?'webgl2':'webgl',{antialias:false,alpha:false,depth:false,stencil:false})
+    if(!gl)throw Error(next==='kerr'?'WebGL 2 no disponible':'WebGL no disponible')
+    if(autoMode){
+     const ext=gl.getExtension('WEBGL_debug_renderer_info')
+     const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):''
+     if(/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gpu)){
+      release(gl);return switchEngine('cpu','WebGL por software')
+     }
+     if(next==='kerr'&&(/intel.*(uhd|hd graphics)|mali-|adreno|apple gpu/i.test(gpu)||gl.getParameter(gl.MAX_TEXTURE_SIZE)<8192)){
+      release(gl);return switchEngine('light','Ahorro de recursos')
+     }
+    }
+    run=next==='kerr'?kerrRenderer(target,gl):lightweight(target,gl,getMaps())
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Inicialización gráfica incompleta')
+   }
+   const old=glActive
+   glActive=gl;surface=target;paint=run;active=next
+   if(canvas.firstChild)canvas.removeChild(canvas.firstChild)
+   canvas.appendChild(target)
+   release(old)
+   target.addEventListener('webglcontextlost',e=>{
+    e.preventDefault()
+    if(surface===target)switchEngine('cpu','Se perdió el contexto WebGL')
+   })
+   resetMeter()
+   if(!autoMode)renderer.value=active
+   renderer.options[0].textContent=autoMode?'Auto · '+labels[active]:'Automático'
+   statusLine.textContent=(reason?reason+'. ':'')+({kerr:'WebGL 2 · Plasma volumétrico',light:'WebGL 1 · Disco simplificado',cpu:'Canvas 2D · Sin WebGL'})[active]
+   $('#fps').textContent=labels[active]
+   $('#error').textContent=''
+   return
+  }catch(e){
+   release(gl);console.warn(labels[next],e.message)
+   reason=next==='light'?'WebGL no disponible':'WebGL 2 no disponible'
+  }
+ }
+ $('#error').textContent='No se pudo iniciar el renderizado. Prueba un navegador compatible con Canvas 2D.'
+}
+renderer.onchange=()=>{switchEngine();draw()}
+quality.onchange=resetMeter
+document.addEventListener('visibilitychange',()=>{last=start=performance.now();count=slow=0})
+switchEngine()
+$('#shot').onclick=()=>{draw();let a=document.createElement('a');a.href=surface.toDataURL();a.download='Black-Hole.png';a.click()}
 function frame(now){
  const dt=clamp((now-last)/1000,0,.4),f=1-Math.exp(-dt*10);last=now
  if(!paused&&!mode)time+=dt*u[2]*.36
@@ -611,14 +939,23 @@ function frame(now){
  if(orbitSpeed>.00001){const a=targetA;targetA+=dt*orbitSpeed;targetY=clamp(targetY+.16*(Math.sin(targetA*1.8)-Math.sin(a*1.8)),-1.56,1.56)}
  elevation+=(targetY-elevation)*f;azimuth+=(targetA-azimuth)*f;distance+=(targetD-distance)*f
  if(count%8===0)$('#readout').textContent='ELEV. '+(elevation*180/Math.PI).toFixed(1)+'°   ·   ZOOM '+distance.toFixed(2)+'×'
- draw();count++
+ try{draw()}catch(e){
+  if(active==='cpu'){$('#error').textContent=e.message;return}
+  switchEngine('cpu','Error de renderizado')
+ }
+ count++
  if(now-start>1100){
- const fps=count*1000/(now-start);$('#fps').textContent='● '+Math.round(fps)+' FPS'
- if(!paused)scale=clamp(scale+(fps<40?-.1:fps>56?.05:0),.55,1)
- start=now;count=0
+ const fps=count*1000/(now-start);$('#fps').textContent=labels[active]+' · '+Math.round(fps)+' FPS'
+ if(!paused){
+  const cpu=active==='cpu'
+  const low=cpu?24:40,high=cpu?42:56
+  scale=clamp(scale+(fps<low ? -.12 : fps>high ? .05 : 0),.52,1)
+  slow=fps<18?slow+1:0
+  if(renderer.value==='auto'&&!cpu&&slow>=3)switchEngine(active==='kerr'?'light':'cpu','Adaptado al rendimiento')
+ }
+ start=performance.now();count=0
  }
  requestAnimationFrame(frame)
 }
 frame(last)
-}catch(e){$('#error').textContent=e.message}
 </script></html>
