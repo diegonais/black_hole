@@ -8,7 +8,7 @@ Explora un agujero negro en tiempo real desde el navegador. Puedes girar la cám
 
 ## Cómo abrirlo sin conexión
 
-Descarga [index.html](https://github.com/diegonais/black_hole/raw/refs/heads/main/index.html) y ábrelo con un navegador compatible con **WebGL 2**. También puedes clonar el proyecto y abrir el archivo con doble clic.
+Descarga [index.html](https://github.com/diegonais/black_hole/raw/refs/heads/main/index.html) y ábrelo en un navegador moderno con JavaScript y Canvas 2D. También puedes clonar el proyecto y abrir el archivo con doble clic.
 
 ```sh
 git clone https://github.com/diegonais/black_hole.git
@@ -16,6 +16,20 @@ cd black_hole
 ```
 
 Toda la aplicación está en `index.html`. Funciona sin conexión, servidor, bibliotecas externas ni pasos de compilación. La imagen de `docs/` solo se usa en este README.
+
+## Compatibilidad
+
+**Puedes explorar la escena sin tarjeta gráfica dedicada e incluso sin WebGL.** Abre **Ajustes → Motor** para ver qué motor eligió la aplicación o para cambiarlo sin perder la posición de la cámara.
+
+| Motor | Requisito | Cómo dibuja la escena |
+| --- | --- | --- |
+| Kerr | WebGL 2 | Integra rayos por píxel y muestrea un volumen de plasma. |
+| Ligero | WebGL 1 | Usa un shader simplificado y tablas de trayectorias precalculadas. |
+| CPU | Canvas 2D | Calcula los píxeles en JavaScript a resolución reducida, sin depender de WebGL. |
+
+**Automático** evalúa las capacidades del navegador y el rendimiento. Si la animación se mantiene por debajo de 18 FPS durante tres intervalos de medición, pasa al siguiente motor más económico. Si se pierde el contexto WebGL, continúa en CPU. Para volver a probar otro motor, selecciónalo en **Ajustes**.
+
+Los tres motores conservan los controles, los recorridos, el sonido y las capturas. Ligero y CPU representan el plasma como un disco fino y aproximan la caída con un acercamiento. El giro anima el gas, pero la tabla de curvatura usa Schwarzschild incluso cuando el panel muestra los datos físicos de Kerr.
 
 ## Primera exploración
 
@@ -35,15 +49,17 @@ Toda la aplicación está en `index.html`. Funciona sin conexión, servidor, bib
 | Guardar una imagen | Botón de cámara. Descarga la escena en PNG sin los paneles |
 | Salir de un recorrido | **Esc** o el botón de cierre junto a la línea de tiempo |
 
-**Órbita** mueve la cámara de forma continua. **Cine** recorre distintos ángulos en 56 segundos. **Caída libre** dura 28 segundos y se detiene justo fuera del horizonte, a unas 1,015 veces su radio. En estos dos últimos modos puedes arrastrar la línea de tiempo para volver a un instante concreto.
+**Órbita** mueve la cámara de forma continua. **Cine** recorre distintos ángulos en 56 segundos. **Caída libre** dura 28 segundos y, con el motor Kerr, se detiene justo fuera del horizonte, a unas 1,015 veces su radio. En estos dos últimos recorridos puedes arrastrar la línea de tiempo para volver a un instante concreto.
 
 ## Cómo se genera la imagen
 
-JavaScript controla la cámara, el tiempo y los parámetros. En cada fotograma, WebGL 2 envía esos valores a dos programas de sombreado GLSL que se ejecutan en la GPU.
+JavaScript controla la cámara, el tiempo y los parámetros. En el **motor Kerr**, WebGL 2 envía esos valores a dos programas de sombreado GLSL que se ejecutan en la GPU.
 
 1. **Trayectorias de luz.** El primer programa sigue un rayo por píxel desde la cámara. Con la lente en 1, integra las ecuaciones de luz de Kerr mediante Runge–Kutta de cuarto orden. Con giro cero se obtiene el caso de Schwarzschild. Un rayo puede cruzar el disco varias veces antes de escapar hacia el fondo o alcanzar el horizonte.
 2. **Plasma volumétrico.** En cada cruce se acumulan la emisión y la opacidad del gas. Una textura tridimensional de ruido generada al iniciar la aplicación produce los filamentos. Las zonas interiores giran más rápido y dos patrones de flujo se alternan para que los filamentos no se estiren indefinidamente.
 3. **Fondo y luz.** La dirección de salida del rayo determina qué parte del cielo procedural se ve. El segundo programa combina versiones de la escena a distintas resoluciones para extender el resplandor de las zonas brillantes y ajustar el color final.
+
+**Ligero y CPU** generan una tabla de trayectorias de luz y dos texturas procedurales al iniciarse por primera vez. Cada fotograma consulta la tabla para ubicar las imágenes del disco y desviar el fondo estelar. Ligero hace las consultas en la GPU. CPU escribe el resultado en un búfer de píxeles reutilizable y lo presenta con Canvas 2D.
 
 El sonido se sintetiza con **Web Audio**. La masa modifica el tono base, el giro y la densidad cambian el timbre, y la posición de la cámara influye en la distribución estéreo. Empieza en silencio.
 
@@ -59,7 +75,7 @@ Para profundizar en las trayectorias de luz, consulta [Null Geodesics of the Ker
 
 ## Rendimiento
 
-La aplicación ajusta la resolución y el muestreo según los FPS. Si el movimiento se entrecorta, prueba **Media** o **Baja** en el selector superior. Si aparece un aviso de WebGL 2, comprueba que la aceleración gráfica esté habilitada en el navegador.
+El selector superior cambia la **calidad** dentro del motor activo. La aplicación adapta la resolución según los FPS. Si el movimiento se entrecorta, prueba **Media** o **Baja**. En equipos antiguos, el modo CPU puede seguir siendo lento incluso a baja resolución.
 
 ---
 
