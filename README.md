@@ -37,6 +37,16 @@ Los tres motores conservan los controles, los recorridos, el sonido y las captur
 2. Abre **Capas** y desactiva **Lente gravitacional**. Vuelve a activarla y observa los arcos alrededor de la sombra. Son imágenes del mismo disco formadas por distintos recorridos de la luz.
 3. Selecciona **Schwarzschild** y aumenta el **Spin** sin mover la cámara. El panel actualiza los radios calculados y la imagen muestra cómo cambia la simetría de la sombra.
 
+### Qué observar en M87\*
+
+[Abrir la vista de los chorros polares](https://diegonais.github.io/black_hole/#chorros) inicia el perfil M87\* con un ángulo ilustrativo y los paneles laterales ocultos.
+
+El gas gira alrededor del agujero negro y se desplaza poco a poco hacia el centro. El sentido de giro por sí solo no indica si el gas se acerca al horizonte. En la simulación, los filamentos siguen una espiral hacia dentro y los nudos brillantes de los chorros viajan hacia fuera por ambos polos.
+
+Mueve la cámara de arriba abajo hasta cruzar el plano del disco. Observa cómo cambia el chorro que queda detrás. En **Ajustes → Capas**, desactiva **Disco de acreción** para ver qué parte del chorro lejano ocultaba el gas. Desactivar **Efectos relativistas** permite comparar la diferencia de brillo debida al movimiento.
+
+Los chorros representan plasma del entorno exterior al horizonte. En Kerr se acumula su luz a lo largo de cada rayo y el gas que está delante la atenúa. Ligero y CPU estiman esa atenuación a partir del cruce con el disco fino. La forma, la velocidad y la emisión de los chorros son ilustrativas. Para una explicación de estos fenómenos, consulta la [guía de la NASA sobre la anatomía de los agujeros negros](https://science.nasa.gov/universe/black-holes/anatomy/).
+
 ### Controles
 
 | Acción | Control |
