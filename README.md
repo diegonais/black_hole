@@ -1,10 +1,12 @@
 # Black Hole Explorer
 
+**[Probar Black Hole Explorer en el navegador ↗](https://diegonais.github.io/black_hole/)**
+
 Explora un agujero negro en tiempo real desde el navegador. Puedes girar la cámara, cambiar la masa y el giro, seguir una caída hacia el horizonte o ver cómo la gravedad curva la luz del disco de acreción.
 
 ![Vista de Gargantúa con el disco de acreción, los controles de la simulación y el panel de datos físicos](docs/black-hole-explorer.png)
 
-## Cómo abrirlo
+## Cómo abrirlo sin conexión
 
 Descarga [index.html](https://github.com/diegonais/black_hole/raw/refs/heads/main/index.html) y ábrelo con un navegador compatible con **WebGL 2**. También puedes clonar el proyecto y abrir el archivo con doble clic.
 
