@@ -69,6 +69,8 @@ dialog::backdrop{background:#030510aa;backdrop-filter:blur(3px)}
 <div id=readout></div><footer><button id=pause title="Pausa · Espacio">Ⅱ</button><button id=orbit>⟳ Órbita</button><button id=cinema class=mode title="Cine" aria-pressed=false>Cine</button><button id=dive class=mode title="Caída libre" aria-pressed=false>Caída libre</button><button id=sound title="Activar sonido" aria-pressed=false>♫</button><button id=reset title=Restablecer>↺</button><button id=shot title="Guardar PNG"><svg width="19" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 4H6L8 1H12L14 4H19V15H1Z"/><circle cx="10" cy="9" r="4"/></svg></button><button id=full title="Pantalla completa">⛶</button></footer>
 <button hidden id=show>Mostrar interfaz</button><dialog><b>BLACK HOLE EXPLORER</b>
 <p>Arrastra para orbitar y usa la rueda o dos dedos para acercarte. H o doble clic recuperan la interfaz.</p>
+<p><em>¿Qué estás viendo?</em> La zona oscura es la sombra del agujero negro. El gas luminoso orbita y pierde momento angular mientras avanza hacia el interior. Los arcos muestran la luz del disco desviada por la gravedad.</p>
+<p><em>Chorros polares.</em> En M87* se ven dos flujos de plasma que parten del entorno del agujero negro, fuera del horizonte. El disco puede ocultar parte del chorro lejano. Gira la cámara por debajo del disco para ver cómo se intercambian. Las velocidades y la emisión son ilustrativas.</p>
 <p>Los radios usan la solución de Kerr con rᵍ = GM/c² y el límite de Schwarzschild para spin cero. ISCO corresponde a la última órbita circular estable prógrada. Los radios de fotones se dan en sentido prógrado y retrógrado. El radio aparente de la sombra usa 3√3 rᵍ como referencia sin giro.</p>
 <p>El selector Motor en Ajustes permite elegir Kerr, Ligero o CPU. Automático cambia a un motor más sencillo si el equipo no mantiene el ritmo. Ligero y CPU usan trayectorias precalculadas de Schwarzschild y un disco fino. El giro modifica el plasma y la caída libre se representa con un acercamiento. Los datos físicos siguen describiendo el modelo elegido.</p>
 <p>En el motor Kerr con la lente en 1, cada píxel sigue un rayo en la geometría de Kerr mediante integración numérica de paso finito. El plasma se muestrea en un volumen tridimensional. El espesor, el color, la turbulencia, el Doppler y el realce del anillo son aproximaciones visuales. El campo estelar usa una corrección de perspectiva. Los giros de Sagitario A* y M87* son hipotéticos.</p>
@@ -81,17 +83,24 @@ uniform sampler2D paths,gas,stars;
 uniform vec2 res;
 uniform float u[18],t,yaw,el,fall;
 uniform vec4 camera;
+uniform vec2 flowA,flowB;
+uniform float mixFlow;
 const float tau=6.2831853;
 float readPath(vec2 p){
  vec2 v=texture2D(paths,p).rg;
  return dot(v,vec2(65280.,255.))/16384.;
 }
+// Inverse advection: track where the gas was at the start of each time window.
+vec3 sampleFlow(float r,float phi,vec2 origin){
+ float source=sqrt(max(.025,r*r+.21*origin.x));
+ float mid=.5*(source+r);
+ float turnRate=(1.+.62*u[1])/(mid*sqrt(mid)+.2);
+ float angle=(phi+yaw+origin.x*turnRate+origin.y)/tau;
+ return texture2D(gas,vec2(angle,source/6.)).rgb;
+}
 float gasLight(float r,float phi,float side){
- if(r<.45||r>=6.)return 0.;
- float velocity=(1.+.65*u[1])/(r*sqrt(r)+.2);
- float angle=(phi+yaw+t*velocity)/tau;
- vec2 tex=vec2(angle,(r+.012*sin(t+r*3.))/6.);
- vec3 plume=texture2D(gas,tex).rgb;
+ if(r<.55||r>=5.9)return 0.;
+ vec3 plume=mix(sampleFlow(r,phi,flowA),sampleFlow(r,phi,flowB),mixFlow);
  float inner=1.4-.43*u[1];
  float mask=smoothstep(inner-.32,inner+.09,r)*(1.-smoothstep(2.,5.9,r));
  float n=plume.x;
@@ -109,6 +118,26 @@ float layer(float b,float q,float x,float y,float h){
   light+=.25*camera.y*gasLight(rear,phi+3.14159,x);
  }
  return light;
+}
+// At the pole, the ray is closest to the jet axis. Only the far jet
+// has a disc crossing between the emitting plasma and the observer.
+float polarJet(vec2 p,float b,float q,float h){
+ float ce=camera.w,se=camera.z,side=sign(p.y)*se;
+ float offset=abs(p.x/b)*ce;
+ if(offset>.34||abs(p.y)<.0001||(side<0.&&b<1.))return 0.;
+ float psi=atan(abs(p.y/b)*ce,side);
+ float r=1./max(.001,mix(sin(psi)/b,readPath(vec2(q,(psi/tau*255.+.5)/256.)),camera.y));
+ if(r<.89||r>12.)return 0.;
+ float z=r*sqrt(1.-offset*offset),rho=r*offset/(.037+.042*z);
+ float phase=z-1.65*t;
+ float knot=.5+.5*sin(phase*5.3+.55*sin(phase*2.3));
+ float profile=(.34+.63*knot*knot)*exp(-rho*rho)+.13*exp(-7.*(rho-.91)*(rho-.91))+.075*exp(-.28*rho*rho);
+ float fade=smoothstep(.89,1.44,z)*(1.-smoothstep(7.,12.,z))/(1.+.24*z);
+ float diskAngle=atan(h,abs(p.y/b)*ce);
+ float rd=1./max(.001,mix(sin(diskAngle)/b,readPath(vec2(q,(diskAngle/tau*255.+.5)/256.)),camera.y));
+ float depth=u[11]*u[3]*smoothstep(.68,1.32,rd)*(1.-smoothstep(2.,5.9,rd));
+ float transmission=exp(-depth*2.25*(1.-smoothstep(-.04,.04,side)));
+ return profile*fade*transmission*exp(side*u[16]*.94)*(1.-smoothstep(.94,1.,abs(se)));
 }
 void main(){
  vec2 p=mat2(.9945,-.105,.105,.9945)*(gl_FragCoord.xy-.5*res)/(min(res.y,res.x*1.24)*camera.x);
@@ -130,10 +159,10 @@ void main(){
  hot=mix(hot,vec3(.51,.76,1.),max(0.,heat-1.));
  float value=(light+glow+ring)*u[7]*u[8];
  c+=sqrt(1.-exp(-hot*value))*vec3(1.,.91,.78);
- if(u[17]>.5&&abs(p.y)>.97){
-  float z=abs(p.y);
-  float jet=exp(-abs(p.x)*16./(z+.65)-.21*z)*(.82+.18*sin(13.*z-t*6.))*(1.-fall);
-  c+=vec3(.5,.77,1.)*jet*u[7]*u[8];
+ if(u[17]>.5){
+  float jet=polarJet(p,b,q,h);
+  vec3 tint=vec3(.42,.75,1.);
+  c=mix(c,tint,1.-exp(-jet*u[7]*u[8]*1.5));
  }
  gl_FragColor=vec4(c,1.);
 }
@@ -183,17 +212,34 @@ vec3 sky(vec2 p,float pixel){
  }
  return c;
 }
-vec3 jet(vec2 p,float h){
- float z=abs(p.y);
- if(z<.92||z>8.||h>.987)return vec3(0);
- float width=.055+.066*z;
- float flow=z*1.8-t*5.;
- float x=p.x/width+.18*sin(flow*.6);
- if(abs(x)>3.)return vec3(0);
- float knot=fb(vec2(x*1.6,flow));
- float trail=exp(-x*x*1.3)*(.24+2.4*knot*knot)+.17*exp(-x*x*.28);
- float fade=smoothstep(.92,1.32,z)*(1.-smoothstep(1.,8.,z))*(1.-smoothstep(.85,.987,h));
- return vec3(.28,.62,1.)*trail*fade*exp(sign(p.y)*u[16]*sin(el)*.94);
+// Sample both polar outflows along the same curved ray as the disc.
+// Only gas outside the horizon emits. Foreground opacity attenuates the far jet.
+void polarFlow(vec4 p0,vec4 p1,float h,float horizon,inout vec4 light){
+ if(max(abs(p0.z),abs(p1.z))<.947||max(p0.w,p1.w)<.015)return;
+ float base=max(.89,horizon/5.19615+.075);
+ float amount=0.;
+ for(int j=0;j<4;j++){
+  vec4 point=mix(p0,p1,(float(j)+.5)*.25);
+  if(point.w<.015)continue;
+  float r=1./(point.w*5.19615);
+  vec3 pos=normalize(point.xyz)*r;
+  float z=abs(pos.z);
+  if(z<base||z>12.)continue;
+  float width=.037+.042*z;
+  float rho=length(pos.xy)/width;
+  if(rho>3.)continue;
+  // Increasing t carries the bright knots away from the disc on BOTH sides.
+  float phase=z-1.65*t;
+  float knots=.5+.5*sin(phase*5.3+.55*sin(phase*2.3));
+  float core=exp(-rho*rho*1.85);
+  float sheath=exp(-8.*(rho-.91)*(rho-.91));
+  float profile=(.41+1.25*knots*knots)*core+.27*sheath+.10*exp(-rho*rho*.34);
+  float taper=smoothstep(base,base+.55,z)*(1.-smoothstep(7.,12.,z))/(1.+.24*z);
+  float beam=exp(sign(pos.z)*u[16]*sin(el)*.94);
+  float lengthInJet=min(3.,h*.25*r*r*5.19615/width);
+  amount+=profile*taper*beam*lengthInJet;
+ }
+ light.rgb+=(1.-light.a)*vec3(.22,.60,1.)*amount*.60;
 }
 // Past-directed Kerr rays in units G=M=c=1. The sign of a reverses time.
 // xyz is a unit radial vector before azimuthal frame dragging, w is 1/r.
@@ -214,14 +260,16 @@ mat2 turn(float a){
 // 3D density in a co-rotating, slowly infalling frame. Overlapping
 // lifetimes prevent unbounded winding of a single noise field.
 vec4 plasma(vec3 pos,float r,float age,float seed){
- float v=(1.+u[1]*.62)*age/(pow(r,1.5)+.2);
+ // Backtrace r²: a gas parcel drifts inward faster as its radius falls.
+ float rad=sqrt(max(.025,r*r+.21*age));
+ float mid=.5*(rad+r);
+ float v=(1.+u[1]*.62)*age/(mid*sqrt(mid)+.2);
  vec2 w=turn(seed+v)*pos.xy/max(.01,length(pos.xy));
- float rad=r+age*(.022+.04/(r*r+.3));
  float z=pos.z/r;
  vec3 uv=vec3(w*2.6+vec2(rad,seed),z*9.+rad*.75);
  vec3 eddy=textureLod(gas,uv/64.,0.).rgb-.5;
  float k=rad+(.072+.031*r)*eddy.x+.06*z;
- vec3 tube=vec3(k*11.,dot(w,vec2(3.,-2.))+r*1.7,z*18.+eddy.y);
+ vec3 tube=vec3(k*11.,dot(w,vec2(3.,-2.))+rad*1.7,z*18.+eddy.y);
  vec3 fil=textureLod(gas,tube/64.,0.).rgb;
  float strand=textureLod(gas,vec3(k*67.+fil.y,w.x*9.+seed,z*36.+w.y*4.)/64.,0.).g;
  float cloud=.5+eddy.y*.68+(fil.z-.5)*.32;
@@ -337,6 +385,7 @@ void main(){
   }
   float w=.5*(p0.w+state.w);
   float drift=h*a*w*(2.*mass*E-a*L*w)/max(.00001,1.-2.*mass*w+aa*w*w);
+  if(u[17]>.5)polarFlow(p0,state,h,horizon,light);
   if(hasGas && light.a<.995 && max(p0.w,state.w)>.032 && min(p0.w,state.w)<.38 &&
      min(p0.z,state.z)<.077 && max(p0.z,state.z)>-.077){
     volume(p0,state,drag,drift,h,L/5.19615,light);
@@ -368,7 +417,6 @@ void main(){
  float ring=smoothstep(5.6,10.3,sweep)*mass;
  c+=vec3(1,.54,.2)*ring*u[13]*2.8;
  c=light.rgb+(1.-light.a)*c;
- if(u[17]>.5)c+=jet(p,abs(se))*(1.-fall);
  c*=u[7]*u[8];
  color=vec4(sqrt(max(vec3(0),c*.125)),max(float(escaped),light.a));
 }</script>
@@ -565,6 +613,17 @@ const hide=()=>$('#show').hidden=!document.body.classList.toggle('clean')
 $('#hide').onclick=$('#show').onclick=canvas.ondblclick=hide
 onkeydown=e=>{if(e.key==='Escape'&&!$('dialog').open)endTrack();if(e.key.toLowerCase()=='h')hide();if(e.code==='Space'&&!e.repeat&&!$('dialog').open&&(e.target===document.body||e.target===seek||e.target.closest('footer'))){e.preventDefault();$('#pause').click()}}
 if(innerWidth<=1000)panel.hidden=stats.hidden=true
+// Share an illustrative oblique view without changing the default preset.
+function showJets(){
+ if(location.hash!=='#chorros')return
+ endTrack(false)
+ preset.selectedIndex=4;load(4)
+ auto=false;orbitSpeed=0;$('#orbit').classList.remove('on')
+ elevation=targetY=.38;distance=targetD=.72;azimuth=targetA=0;time=2
+ panel.hidden=stats.hidden=true
+}
+showJets()
+window.addEventListener('hashchange',showJets)
 $('#config').onclick=()=>{panel.hidden=!panel.hidden;if(innerWidth<=1000)stats.hidden=true}
 $('#info').onclick=()=>{stats.hidden=!stats.hidden;if(innerWidth<=1000)panel.hidden=true}
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -641,6 +700,12 @@ function makeMaps(){
  }
  return {rays,gas:new Uint8Array(gas.buffer),stars:new Uint8Array(stars.buffer)}
 }
+// Blend two flow windows at zero weight before either one wraps.
+// A positive age samples a larger source radius, so visible features spiral in.
+function flowWindows(t){
+ const a=t%4,b=(t+2)%4
+ return [a-2,(Math.floor(t/4)*2.39996)%27,b-2,12.3+(Math.floor((t+2)/4)*2.39996)%27,.5+.5*Math.cos(a*Math.PI*.5)]
+}
 function simpleCamera(){
  const lens=blend(u[5]*u[12],1,ease(fall/.025))
  const power=distance*(1+1.22*fall)*.414/(5.5*Math.tan(u[10]*Math.PI/360)*10**((8-u[0])*.041))
@@ -660,17 +725,42 @@ function cpuRenderer(surface,ctx,{rays,gas,stars}){
   const b=(rays[k+4096]*256+rays[k+4097])*(1-f)+(rays[k+4100]*256+rays[k+4101])*f
   return (a+(b-a)*g)/16384
  }
- function gasLight(r,phi,x){
-  if(r<.45||r>=5.9)return 0
-  const v=spin/(r*Math.sqrt(r)+.2)
-  const gx=(phi+azimuth+time*v)*512/tau,gy=(r+.012*Math.sin(time+r*3))*1024/6
+ let flow,clump,grain
+ function sampleFlow(r,phi,age,seed){
+  const source=Math.sqrt(Math.max(.025,r*r+.21*age)),mid=(source+r)*.5
+  const v=spin/(mid*Math.sqrt(mid)+.2)
+  const gx=(phi+azimuth+age*v+seed)*512/tau,gy=source*1024/6
   const a=Math.floor(gx),b=gy|0,f=gx-a,g=gy-b
   const k=((a&511)+512*b)*4,m=(((a+1)&511)+512*b)*4
-  const n=((gas[k]*(1-f)+gas[m]*f)*(1-g)+(gas[k+2048]*(1-f)+gas[m+2048]*f)*g)/255
+  const aa=(1-f)*(1-g),ab=f*(1-g),ba=(1-f)*g,bb=f*g
+  clump=(gas[k+2]*aa+gas[m+2]*ab+gas[k+2050]*ba+gas[m+2050]*bb)/255
+  grain=(gas[k+1]*aa+gas[m+1]*ab+gas[k+2049]*ba+gas[m+2049]*bb)/255
+  return (gas[k]*aa+gas[m]*ab+gas[k+2048]*ba+gas[m+2048]*bb)/255
+ }
+ function gasLight(r,phi,x){
+  if(r<.55||r>=5.9)return 0
+  const first=sampleFlow(r,phi,flow[0],flow[1]),a=clump,spark=grain
+  const n=blend(first,sampleFlow(r,phi,flow[2],flow[3]),flow[4])
   const inner=1.4-.43*u[1],mask=ease((r-inner+.32)/.41)*(1-ease((r-2)/3.9))
-  const light=u[11]*u[3]*(.06+12*n*n*n)*(.45+gas[k+2]/255)/(1+.66*r*r)
-  const sparks=u[14]*Math.max(0,gas[k+1]/255-1+u[6]*.000045)*19
+  const light=u[11]*u[3]*(.06+12*n*n*n)*(.45+blend(a,clump,flow[4]))/(1+.66*r*r)
+  const sparks=u[14]*Math.max(0,blend(spark,grain,flow[4])-1+u[6]*.000045)*19
   return (light+sparks)*mask*Math.exp(clamp(x/r,-1,1)*ce*u[16]*1.1)
+ }
+ function polarJet(b,q,x,y,s){
+  const side=Math.sign(y)*s,offset=Math.abs(x/b)*ce
+  if(offset>.34||Math.abs(y)<.0001||(side<0&&b<1))return 0
+  const psi=Math.atan2(Math.abs(y/b)*ce,side)
+  const r=1/Math.max(.001,blend(Math.sin(psi)/b,path(q,psi*255/tau),lens))
+  if(r<.89||r>12)return 0
+  const z=r*Math.sqrt(1-offset*offset),rho=r*offset/(.037+.042*z)
+  const phase=z-1.65*time,knot=.5+.5*Math.sin(phase*5.3+.55*Math.sin(phase*2.3))
+  const profile=(.34+.63*knot*knot)*Math.exp(-rho*rho)+.13*Math.exp(-7*(rho-.91)**2)+.075*Math.exp(-.28*rho*rho)
+  const fade=ease((z-.89)/.55)*(1-ease((z-7)/5))/(1+.24*z)
+  const diskAngle=Math.atan2(h,Math.abs(y/b)*ce)
+  const rd=1/Math.max(.001,blend(Math.sin(diskAngle)/b,path(q,diskAngle*255/tau),lens))
+  const depth=u[11]*u[3]*ease((rd-.68)/.64)*(1-ease((rd-2)/3.9))
+  const transmission=Math.exp(-depth*2.25*(1-ease((side+.04)/.08)))
+  return profile*fade*transmission*Math.exp(side*u[16]*.94)*(1-ease((Math.abs(s)-.94)/.06))
  }
  function layer(b,q,x,y){
   const psi=Math.atan2(h,-y*ce),angle=psi*255/tau
@@ -693,7 +783,7 @@ function cpuRenderer(surface,ctx,{rays,gas,stars}){
    surface.width=w;surface.height=height;frame=ctx.createImageData(w,height)
   }
   const pixels=frame.data,params=simpleCamera(),s=params[2]
-  lens=params[1];ce=params[3];h=Math.max(.032,Math.abs(s));spin=1+.65*u[1]
+  lens=params[1];ce=params[3];h=Math.max(.032,Math.abs(s));spin=1+.62*u[1];flow=flowWindows(time)
   const unit=1/(Math.min(height,w*1.24)*params[0]),gain=u[7]*u[8]
   const glowGain=u[9]*u[3]*u[11],gasOn=u[11]*u[3]+u[14]*u[6]>0
   let k=0
@@ -731,9 +821,12 @@ function cpuRenderer(surface,ctx,{rays,gas,stars}){
       blue+=.78*response[Math.min(65535,value*(.012+.17*warm+.81*cool)|0)]
      }
     }
-    if(u[17]&&z>.97){
-     const jet=255*Math.exp(-Math.abs(x)*16/(z+.65)-.21*z)*(.82+.18*Math.sin(13*z-time*6))*(1-fall)*gain
-     red+=jet*.5;green+=jet*.77;blue+=jet
+    if(u[17]){
+     const jet=polarJet(b,q,x,y,s)
+     if(jet>0){
+      const alpha=1-Math.exp(-jet*gain*1.5)
+      red=blend(red,107,alpha);green=blend(green,191,alpha);blue=blend(blue,255,alpha)
+     }
     }
     pixels[k]=red;pixels[k+1]=green;pixels[k+2]=blue;pixels[k+3]=255
    }
@@ -768,11 +861,14 @@ function lightweight(surface,gl,{rays,gas,stars}){
   gl.uniform1i(loc(name),unit)
  }
  upload(0,'paths',1024,256,rays);upload(1,'gas',512,1024,gas);upload(2,'stars',1024,1024,stars)
+ const flowA=loc('flowA'),flowB=loc('flowB'),mixFlow=loc('mixFlow')
  const res=loc('res'),params=loc('u[0]'),clock=loc('t'),yaw=loc('yaw'),el=loc('el'),depth=loc('fall'),camera=loc('camera')
  return function(w,h){
   if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
   gl.viewport(0,0,w,h)
   gl.uniform2f(res,w,h);gl.uniform1fv(params,u);gl.uniform4fv(camera,simpleCamera())
+  const flow=flowWindows(time)
+  gl.uniform2f(flowA,flow[0],flow[1]);gl.uniform2f(flowB,flow[2],flow[3]);gl.uniform1f(mixFlow,flow[4])
   gl.uniform1f(clock,time);gl.uniform1f(yaw,azimuth);gl.uniform1f(el,elevation);gl.uniform1f(depth,fall)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
